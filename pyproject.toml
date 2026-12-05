@@ -29,9 +29,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "prek==0.5.11",
+  "prek==0.6.0",
   "ruff==0.17.6",
-  "ty==0.0.109",
+  "ty==1.0.0",
 ]
 test = [
   "freezegun==1.5.5",
