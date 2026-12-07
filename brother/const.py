@@ -91,7 +91,7 @@ CHARSET_MAP: Final = {
     "106": "utf-8",
 }
 
-PRINTER_TYPES: Final = ("ink", "laser")
+PRINTER_TYPES: Final = ("ink", "laser", "label")
 
 OIDS: Final = {
     ATTR_CHARSET: "1.3.6.1.2.1.43.7.1.1.4.1.1",
@@ -103,7 +103,7 @@ OIDS: Final = {
     ATTR_NEXTCARE: "1.3.6.1.4.1.2435.2.3.9.4.2.1.5.5.11.0",
     ATTR_PAGE_COUNT: "1.3.6.1.2.1.43.10.2.1.4.1.1",
     ATTR_SERIAL: "1.3.6.1.4.1.2435.2.3.9.4.2.1.5.5.1.0",
-    ATTR_STATUS: "1.3.6.1.4.1.2435.2.3.9.4.2.1.5.4.5.2.0",
+    ATTR_STATUS: "1.3.6.1.2.1.43.16.5.1.2.1.1",
     ATTR_UPTIME: "1.3.6.1.2.1.1.3.0",
     ATTR_DEVICE_STATUS: "1.3.6.1.2.1.25.3.2.1.5.1",
     ATTR_PRINTER_STATUS: "1.3.6.1.2.1.25.3.5.1.1.1",
@@ -209,6 +209,10 @@ VALUES_INK_MAINTENANCE: Final = {
     "a2": VAL_CYAN_INK_REMAIN,
     "a3": VAL_MAGENTA_INK_REMAIN,
     "a4": VAL_YELLOW_INK_REMAIN,
+}
+
+VALUES_LABEL_MAINTENANCE: Final = {
+    "81": VAL_BLACK_TONER,
 }
 
 VALUES_LASER_NEXTCARE: Final = {
