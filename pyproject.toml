@@ -85,6 +85,9 @@ lint.ignore = [
     "T201",      # `print` found
     "PLR2004",   # Magic value used in comparison
 ]
+"brother/__init__.py" = [
+    "PLR0915",   # Too many statements
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 25
