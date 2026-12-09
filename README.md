@@ -9,7 +9,7 @@
 
 # brother
 
-Python wrapper for getting data from Brother laser and inkjet printers via snmp
+Python wrapper for getting data from Brother laser, inkjet, and label printers via SNMP.
 
 ## How to use package
 
