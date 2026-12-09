@@ -1197,6 +1197,29 @@ async def test_mfc_j5110dw_model(snapshot: SnapshotAssertion) -> None:
     assert sensors == snapshot
 
 
+@pytest.mark.asyncio
+async def test_ql_820nwb_model(snapshot: SnapshotAssertion) -> None:
+    """Test with valid data from QL-820NWB label printer."""
+    with open("tests/fixtures/ql-820nwb.json", encoding="utf-8") as file:
+        data = json.load(file)
+    brother = Brother(HOST, printer_type="label")
+
+    with patch("brother.Brother._get_data", return_value=data), freeze_time(TEST_TIME):
+        sensors = await brother.async_update()
+
+    brother.shutdown()
+
+    assert sensors.black_ink is None
+    assert sensors.page_counter == 96
+    assert sensors.black_toner == 100
+    assert sensors.device_status == "running"
+    assert sensors.printer_status == "idle"
+    assert sensors.status == "ready"
+    assert sensors.printer_errors == []
+    assert brother == snapshot
+    assert sensors == snapshot
+
+
 @pytest.mark.parametrize(
     (
         "raw_device_status",
