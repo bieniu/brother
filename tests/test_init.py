@@ -26,6 +26,7 @@ from brother.const import (
     ATTR_MODEL,
     ATTR_PRINTER_ERRORS,
     ATTR_PRINTER_STATUS,
+    ATTR_SERIAL,
     ATTR_STATUS,
     OIDS,
     OIDS_HEX,
@@ -618,8 +619,22 @@ async def test_get_data_snmp_errstatus() -> None:
 
 
 @pytest.mark.asyncio
-async def test_initialize_unsupported_model_by_oid() -> None:
-    """Test initialize method detecting unsupported model by missing required OIDs."""
+@pytest.mark.parametrize(
+    ("missing_attribute", "missing_oid_index", "remove_optional_oid"),
+    [
+        (ATTR_MODEL, list(OIDS).index(ATTR_MODEL) + 1, False),
+        (ATTR_SERIAL, list(OIDS).index(ATTR_SERIAL) + 1, False),
+        (ATTR_MODEL, list(OIDS).index(ATTR_MODEL), True),
+        (ATTR_SERIAL, list(OIDS).index(ATTR_SERIAL), True),
+    ],
+)
+async def test_initialize_unsupported_model_by_oid(
+    missing_attribute: str,
+    missing_oid_index: int,
+    *,
+    remove_optional_oid: bool,
+) -> None:
+    """Test initialize method detecting missing required OIDs."""
     brother = Brother(HOST, printer_type="laser")
 
     # Mock async_get_snmp_engine to avoid actual SNMP setup
@@ -629,13 +644,25 @@ async def test_initialize_unsupported_model_by_oid() -> None:
         patch("brother.UdpTransportTarget.create"),
         patch("brother.get_cmd") as mock_get_cmd,
     ):
-        mock_iterate_oids.return_value = ["oid1", "oid2"]
+        mock_iterate_oids.return_value = ["oid"] * len(OIDS)
 
-        # Mock errstatus "noSuchName" with errindex 5 (model OID)
-        mock_get_cmd.return_value = (None, "noSuchName", 5, None)
+        if remove_optional_oid:
+            mock_get_cmd.side_effect = [
+                (None, "noSuchName", 1, None),
+                (None, "noSuchName", missing_oid_index, None),
+            ]
+        else:
+            mock_get_cmd.return_value = (
+                None,
+                "noSuchName",
+                missing_oid_index,
+                None,
+            )
 
-        with pytest.raises(UnsupportedModelError, match="not supported"):
+        with pytest.raises(UnsupportedModelError) as exc_info:
             await brother.initialize()
+
+    assert str(exc_info.value).endswith(f"({missing_attribute} OID missing)")
 
 
 def test_community_property() -> None:
@@ -1165,6 +1192,29 @@ async def test_mfc_j5110dw_model(snapshot: SnapshotAssertion) -> None:
     assert sensors.black_ink == 99
     assert sensors.device_status == "running"
     assert sensors.printer_status == "idle"
+    assert sensors.printer_errors == []
+    assert brother == snapshot
+    assert sensors == snapshot
+
+
+@pytest.mark.asyncio
+async def test_ql_820nwb_model(snapshot: SnapshotAssertion) -> None:
+    """Test with valid data from QL-820NWB label printer."""
+    with open("tests/fixtures/ql-820nwb.json", encoding="utf-8") as file:
+        data = json.load(file)
+    brother = Brother(HOST, printer_type="label")
+
+    with patch("brother.Brother._get_data", return_value=data), freeze_time(TEST_TIME):
+        sensors = await brother.async_update()
+
+    brother.shutdown()
+
+    assert sensors.black_ink is None
+    assert sensors.page_counter == 96
+    assert sensors.black_toner == 100
+    assert sensors.device_status == "running"
+    assert sensors.printer_status == "idle"
+    assert sensors.status == "ready"
     assert sensors.printer_errors == []
     assert brother == snapshot
     assert sensors == snapshot

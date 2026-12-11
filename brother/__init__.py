@@ -1,4 +1,4 @@
-"""Python wrapper for getting data from Brother laser and inkjet printers via SNMP."""
+"""Python wrapper for getting data from Brother printers via SNMP."""
 
 import asyncio
 import logging
@@ -64,6 +64,7 @@ from .const import (
     UPDATE_RETRY_WAIT,
     VALUES_COUNTERS,
     VALUES_INK_MAINTENANCE,
+    VALUES_LABEL_MAINTENANCE,
     VALUES_LASER_MAINTENANCE,
     VALUES_LASER_NEXTCARE,
 )
@@ -190,6 +191,7 @@ class Brother:
         if not self._snmp_engine:
             self._snmp_engine = await async_get_snmp_engine()
 
+        oid_names = list(OIDS)
         oids = list(self._iterate_oids(OIDS.values()))
 
         try:
@@ -212,13 +214,20 @@ class Brother:
                 raise self._snmp_error(errindication)
 
             if str(errstatus) == "noSuchName":
-                # 5 and 8 are indexes from OIDS consts, model and serial are obligatory
-                if errindex in (5, 8):
-                    raise UnsupportedModelError(
-                        "It seems that this printer model is not supported"
+                # model and serial are obligatory
+                missing_oid_name = oid_names[errindex - 1]
+                _LOGGER.debug(
+                    "Missing OID: %s (%s)", missing_oid_name, OIDS[missing_oid_name]
+                )
+                if missing_oid_name in (ATTR_MODEL, ATTR_SERIAL):
+                    message = (
+                        "It seems that this printer model is not supported "
+                        f"({missing_oid_name} OID missing)"
                     )
+                    raise UnsupportedModelError(message)
 
                 oids.pop(errindex - 1)
+                oid_names.pop(errindex - 1)
                 continue
 
             break
@@ -252,7 +261,7 @@ class Brother:
         self.mac = raw_data[OIDS[ATTR_MAC]]
         self._firmware = raw_data.get(OIDS[ATTR_FIRMWARE])
 
-        if status := raw_data[OIDS[ATTR_STATUS]]:
+        if status := raw_data.get(OIDS[ATTR_STATUS]):
             data[ATTR_STATUS] = self._cleanse_status(status.lower())
 
         if device_status := DEVICE_STATUS_MAP.get(
@@ -293,6 +302,13 @@ class Brother:
                         VALUES_INK_MAINTENANCE,
                     )
                 )
+            elif self._printer_type == "label":
+                data.update(
+                    self._iterate_data_legacy(
+                        raw_data.get(OIDS[ATTR_MAINTENANCE], {}),
+                        VALUES_LABEL_MAINTENANCE,
+                    )
+                )
         else:
             data.update(
                 self._iterate_data(
@@ -316,6 +332,13 @@ class Brother:
                     self._iterate_data(
                         raw_data.get(OIDS[ATTR_MAINTENANCE], {}),
                         VALUES_INK_MAINTENANCE,
+                    )
+                )
+            elif self._printer_type == "label":
+                data.update(
+                    self._iterate_data(
+                        raw_data.get(OIDS[ATTR_MAINTENANCE], {}),
+                        VALUES_LABEL_MAINTENANCE,
                     )
                 )
         # page counter for old printer models
