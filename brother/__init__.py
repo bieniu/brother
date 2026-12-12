@@ -302,13 +302,6 @@ class Brother:
                         VALUES_INK_MAINTENANCE,
                     )
                 )
-            elif self._printer_type == "label":
-                data.update(
-                    self._iterate_data_legacy(
-                        raw_data.get(OIDS[ATTR_MAINTENANCE], {}),
-                        VALUES_LABEL_MAINTENANCE,
-                    )
-                )
         else:
             data.update(
                 self._iterate_data(
