@@ -17,6 +17,7 @@ async def main() -> None:
     printer_type = argv[2] if len(argv) > 2 else "laser"
     # argument printer_type: laser - for laser printer
     #                        ink   - for inkjet printer
+    #                        label - for label printer
 
     try:
         brother = await Brother.create(

@@ -9,7 +9,7 @@
 
 # brother
 
-Python wrapper for getting data from Brother laser and inkjet printers via snmp
+Python wrapper for getting data from Brother laser, inkjet, and label printers via SNMP.
 
 ## How to use package
 
@@ -32,6 +32,7 @@ async def main():
     printer_type = argv[2] if len(argv) > 2 else "laser"
     # argument printer_type: laser - for laser printer
     #                        ink   - for inkjet printer
+    #                        label - for label printer
 
     external_snmp = False
     if len(argv) > 3 and argv[3] == "use_external_snmp":
@@ -55,9 +56,9 @@ async def main():
 
     print(f"Model: {brother.model}")
     print(f"Firmware: {brother.firmware}")
+    print(f"Serial no: {brother.serial}")
     if data:
         print(f"Status: {data.status}")
-        print(f"Serial no: {data.serial}")
         print(f"Sensors data: {data}")
 
 
